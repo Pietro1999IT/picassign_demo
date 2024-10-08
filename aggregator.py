@@ -1,0 +1,153 @@
+"""
+This script aims at receiving as input parameter a path to a folder, then it iterates through the .xlsx
+files, converts them into csv and merge them together. It basically creates one uniform dataset from a 
+lot of excel files, and do preprocessing steps.
+"""
+
+import pandas as pd
+import os
+import argparse
+import numpy as np
+from tqdm import tqdm
+
+
+def aggregate_xlsx(folder_path, output_path, dict_keys):
+    counter_int_tot_rows = 0
+    list_dataframes = []
+    correct_columns_list = ['Text', 'Type', 'PIC']
+    for file in os.listdir(folder_path):
+        if file.endswith(".xlsx"):
+            file_path = os.path.join(folder_path, file)
+            df = pd.read_excel(file_path, sheet_name="RFP")
+            #print(f"the file name is-->{file} with shape as {df.shape}")
+            counter_int_tot_rows += df.shape[0]
+            df_filtered = filter_columns_df(df, correct_columns_list)
+            if len(list(df_filtered.columns))!=3:
+                print("ERROR! INCORRECT NUMBER OF ROWS! THE NUMBER SHOULD BE 3 AND IT IS ", df_filtered.shape[0])
+                break
+            else:
+                df_filtered.insert(loc=0, column='doc_name', value=file)
+                #for i, col in enumerate(list(df_filtered.columns)):
+                #    print(f"column number {i} is {col}")
+                list_dataframes.append(df_filtered)
+    
+    aggregated_df = pd.concat([df.reset_index(drop=True) for df in list_dataframes])
+    initial_n_rows = aggregated_df.shape[0]
+    print(f'the starting aggregated file has {initial_n_rows} rows')
+    check_over_rows(n_rows_before=counter_int_tot_rows, n_rows_after=initial_n_rows, name_task='xlx aggregation')
+    output_df = clean_df(aggregated_df, dict_keys)
+    print(f'saving the aggregated file in {output_path}....')
+    output_df.to_csv(output_path, encoding='utf-8', index=False)
+    print(f'the output file has {output_df.shape[0]} rows')
+    print('file saved!')
+    return output_df
+
+
+def check_over_rows(n_rows_before, n_rows_after, name_task):
+    if n_rows_after!=n_rows_before:
+        print(f'error in the creation during the {name_task} task!')
+        print(f'before there were a total of {n_rows_before} and after aggregation {n_rows_after} rows')
+
+def filter_columns_df(dataframe, correct_columns_list):
+    filtered_df = dataframe[[col for col in list(dataframe.columns) if col in correct_columns_list]]
+    return filtered_df
+
+def clean_df(df, dict_keys):
+    starting_rows = len(df)
+    print("start to remove the rowns where there are null values...")
+    df.replace(['-', 'N/A', '', 'Tbd', 'tbd', 'TBD'], np.nan, inplace=True)
+    df_cleaned = df.dropna()
+    diff_row = starting_rows - df_cleaned.shape[0]
+    print(f'we have removed {diff_row} rows!')
+    #remove the rows where the type is not a requirement
+    print('start to remove the rows where the type is not a requirement...')
+    list_requirement_syn = ['requirement', 'Requirement', 'REQUIREMENT', 'REQ', 'req']
+    df_output = df_cleaned[df_cleaned['Type'].isin(list_requirement_syn)]
+    diff_row_2 = df_cleaned.shape[0] - df_output.shape[0]
+    print(f'we have removed {diff_row_2} rows!')
+    #convert all the PICs into upper case
+    df_output['PIC'] = df_output['PIC'].apply(lambda x: x.upper() if isinstance(x, str) else str(x))
+    #remove an empty column that has been formed with the merge
+    df_output = df_output.drop(columns=['Unnamed: 0'], errors='ignore')
+    #TODO: remove rows where the PIC assigned is unknown (with the different names, also like '0')
+    #uniform the PICs name
+    uniform_pics(dict_keys, df_output)
+    return df_output
+
+def extract_keys(excel_file_path) -> dict:
+    output_dict = {}
+    df = pd.read_excel(excel_file_path)
+    for index, row in df.iterrows():
+        list_alternatives = []
+        if isinstance(row['PIC NEW'], str) :
+            list_alternatives.append(row['PIC NEW'].upper().replace('_', '-').strip())
+        if isinstance(row['EQUIVALENT DESIGNATIONS'], str):
+            for syn in row['EQUIVALENT DESIGNATIONS'].split(','):
+                syn_cleaned = syn.upper().replace('_','-').strip()
+                #print(syn_cleaned)
+                list_alternatives.append(syn_cleaned)
+        if isinstance(row['PIC OLD'], str):
+            processed_key_old = row['PIC OLD'].upper().replace('_', '-').strip()
+            output_dict[processed_key_old] = list_alternatives
+        else:
+            print(f"in index {index} there is a wrong PIC OLD that is: {row['PIC OLD']}")
+
+    return output_dict
+
+def find_key(dict, value) -> str:
+    output_str = ""
+    for key, list_values in dict_keys.items():
+        for token in list_values:
+            token = token.upper().replace('_','-').strip()
+            if token==value:
+                output_str = key
+    
+    return output_str
+                
+
+def uniform_pics(dict_keys, df):
+    nrows = df.shape[0]
+    counter = 1
+    for index, row in tqdm(df.iterrows(), total=nrows):
+        old_pic = row['PIC'].upper().replace('_','-').strip()
+        if old_pic not in dict_keys:
+            for value in dict_keys.values():
+                for token in value:
+                    if token == old_pic:
+                        corr_key = find_key(dict_keys, token)
+                        if corr_key!="":
+                            df.loc[index, 'PIC'] = corr_key
+                            print(f'{counter} th value changed!! the old value->{old_pic} || the new value->{corr_key} ')
+                            counter += 1
+
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser(description="Merge and preprocess Excel files inside the folder")
+    parser.add_argument("--folder_path", type=str, default="/home/pmontresori/Desktop/PROG/DATASET_FOLDER",
+                        help="path of the folder where the different excels are stored")
+    parser.add_argument("--output_path", type=str, default="/home/pmontresori/Desktop/PROG/output_file.csv",
+                        help="path of the output csv file containing all the ones in folder_path")
+    parser.add_argument("--PIC_keys_path", type=str, default="/home/pmontresori/Desktop/PROG/legenda_PIC_new.xlsx",
+                        help=".xlsx document containing the different denominations for each PIC" )
+
+    #------------------------ DATASET MERGING AND CLEANING ------------------------
+    args = parser.parse_args()
+    folder_path = args.folder_path
+    output_path = args.output_path
+    PIC_keys_path = args.PIC_keys_path
+
+    dict_keys = extract_keys(PIC_keys_path)
+    unified_csv = aggregate_xlsx(folder_path=folder_path, output_path=output_path, dict_keys=dict_keys)
+
+    
+
+
+
+
+
+
+
+
+
+
