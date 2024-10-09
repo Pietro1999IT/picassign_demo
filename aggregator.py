@@ -67,9 +67,10 @@ def clean_df(df, dict_keys):
     df_output['PIC'] = df_output['PIC'].apply(lambda x: x.upper() if isinstance(x, str) else str(x))
     #remove an empty column that has been formed with the merge
     df_output = df_output.drop(columns=['Unnamed: 0'], errors='ignore')
-    #TODO: remove rows where the PIC assigned is unknown (with the different names, also like '0')
     #uniform the PICs name
     uniform_pics(dict_keys, df_output)
+    #remove the rows that, even after the uniform_pics() step are not uniform 
+    check_over_PICs(df_output,dict_keys )
     return df_output
 
 def extract_keys(excel_file_path) -> dict:
@@ -118,7 +119,14 @@ def uniform_pics(dict_keys, df):
                             print(f'{counter} th value changed!! the old value->{old_pic} || the new value->{corr_key} ')
                             counter += 1
 
-
+def check_over_PICs(df, dict_keys):
+    print('df.columns are--->', list(df.columns))
+    for index, row in df.iterrows():
+        if row['PIC'] not in dict_keys.keys():
+            print(f"ERROR! the PIC {row['PIC']} it is not correct! ")
+            df = df.drop(index)
+    
+    return df
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description="Merge and preprocess Excel files inside the folder")
