@@ -27,8 +27,6 @@ def aggregate_xlsx(folder_path, output_path, dict_keys):
                 break
             else:
                 df_filtered.insert(loc=0, column='doc_name', value=file)
-                #for i, col in enumerate(list(df_filtered.columns)):
-                #    print(f"column number {i} is {col}")
                 list_dataframes.append(df_filtered)
     
     aggregated_df = pd.concat([df.reset_index(drop=True) for df in list_dataframes])
