@@ -124,11 +124,11 @@ def uniform_pics(dict_keys, df):
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description="Merge and preprocess Excel files inside the folder")
-    parser.add_argument("--folder_path", type=str, default="/home/pmontresori/Desktop/PROG/DATASET_FOLDER",
+    parser.add_argument("--folder_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/DATASET_FOLDER",
                         help="path of the folder where the different excels are stored")
-    parser.add_argument("--output_path", type=str, default="/home/pmontresori/Desktop/PROG/output_file.csv",
+    parser.add_argument("--output_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/output_file.csv",
                         help="path of the output csv file containing all the ones in folder_path")
-    parser.add_argument("--PIC_keys_path", type=str, default="/home/pmontresori/Desktop/PROG/legenda_PIC_new.xlsx",
+    parser.add_argument("--PIC_keys_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/legenda_PIC_new.xlsx",
                         help=".xlsx document containing the different denominations for each PIC" )
 
     #------------------------ DATASET MERGING AND CLEANING ------------------------
