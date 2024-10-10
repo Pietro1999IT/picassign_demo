@@ -30,6 +30,7 @@ def aggregate_xlsx(folder_path, output_path, dict_keys, output_xlsx_path):
                 list_dataframes.append(df_filtered)
     
     aggregated_df = pd.concat([df.reset_index(drop=True) for df in list_dataframes])
+    aggregated_df.drop_duplicates(inplace=True) 
     initial_n_rows = aggregated_df.shape[0]
     print(f'the starting aggregated file has {initial_n_rows} rows')
     check_over_rows(n_rows_before=counter_int_tot_rows, n_rows_after=initial_n_rows, name_task='xlx aggregation')
@@ -73,9 +74,9 @@ def clean_df(df, dict_keys):
     diff_row_2 = df_cleaned.shape[0] - df_output.shape[0]
     print(f'we have removed {diff_row_2} rows!')
     #clean the PIC strings
-    df_output['PIC'] = df_output['PIC'].apply(lambda x: clean_string(x))
+    df_output.loc[:, 'PIC'] = df_output['PIC'].apply(lambda x: clean_string(x))
     #remove an empty column that has been formed with the merge
-    df_output = df_output.drop(columns=['Unnamed: 0'], errors='ignore')
+    #df_output = df_output.drop(columns=['Unnamed: 0'])
     #uniform the PICs name
     uniform_pics(dict_keys, df_output)
     #remove the rows that, even after the uniform_pics() step are not uniform 
@@ -117,21 +118,23 @@ def uniform_pics(dict_keys, df):
     counter = 1
     for index, row in tqdm(df.iterrows(), total=nrows):
         old_pic = row['PIC']
-        if old_pic not in dict_keys:
+        if old_pic not in dict_keys.keys():
             for value in dict_keys.values():
                 for token in value:
                     if token == old_pic:
                         corr_key = find_key(dict_keys, token)
                         if corr_key!="":
                             df.loc[index, 'PIC'] = corr_key
-                            print(f'{counter} th value changed!! the old value->{old_pic} || the new value->{corr_key} ')
+                            print(f"{counter} th value changed!! the old value->{old_pic} || the new value->{corr_key} ")
                             counter += 1
+        #else:
+            #print(f"old pic----> {row['PIC']} is in keys-->`{dict_keys.keys()}")
 
 def check_over_PICs(df, dict_keys):
-    print('df.columns are--->', list(df.columns))
+    #print('df.columns are--->', list(df.columns))
     for index, row in df.iterrows():
         if row['PIC'] not in dict_keys.keys():
-            print(f"ERROR! the PIC {row['PIC']} it is not correct! ")
+            #print(f"ERROR! the PIC {row['PIC']} it is not correct! ")
             df = df.drop(index)
     
     return df
