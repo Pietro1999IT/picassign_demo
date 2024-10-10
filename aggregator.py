@@ -11,7 +11,7 @@ import numpy as np
 from tqdm import tqdm
 
 
-def aggregate_xlsx(folder_path, output_path, dict_keys):
+def aggregate_xlsx(folder_path, output_path, dict_keys, output_xlsx_path):
     counter_int_tot_rows = 0
     list_dataframes = []
     correct_columns_list = ['Text', 'Type', 'PIC']
@@ -38,7 +38,16 @@ def aggregate_xlsx(folder_path, output_path, dict_keys):
     output_df.to_csv(output_path, encoding='utf-8', index=False)
     print(f'the output file has {output_df.shape[0]} rows')
     print('file saved!')
+    print('saving the file in the .xlsx format....')
+    output_df.to_excel(output_xlsx_path, index=False)
+    print('file saved!')
     return output_df
+
+def clean_string(string_pic) -> str:
+    if string_pic!="":
+        return string_pic.upper().strip().replace('_','-')
+    else:
+        print('there is an error! an empty string has been passed to the clean_string function!!!')
 
 
 def check_over_rows(n_rows_before, n_rows_after, name_task):
@@ -53,7 +62,7 @@ def filter_columns_df(dataframe, correct_columns_list):
 def clean_df(df, dict_keys):
     starting_rows = len(df)
     print("start to remove the rowns where there are null values...")
-    df.replace(['-', 'N/A', '', 'Tbd', 'tbd', 'TBD'], np.nan, inplace=True)
+    df.replace(['-', 'N/A', '', 'Tbd', 'tbd', 'TBD', '0', 0], np.nan, inplace=True)
     df_cleaned = df.dropna()
     diff_row = starting_rows - df_cleaned.shape[0]
     print(f'we have removed {diff_row} rows!')
@@ -63,8 +72,8 @@ def clean_df(df, dict_keys):
     df_output = df_cleaned[df_cleaned['Type'].isin(list_requirement_syn)]
     diff_row_2 = df_cleaned.shape[0] - df_output.shape[0]
     print(f'we have removed {diff_row_2} rows!')
-    #convert all the PICs into upper case
-    df_output['PIC'] = df_output['PIC'].apply(lambda x: x.upper() if isinstance(x, str) else str(x))
+    #clean the PIC strings
+    df_output['PIC'] = df_output['PIC'].apply(lambda x: clean_string(x))
     #remove an empty column that has been formed with the merge
     df_output = df_output.drop(columns=['Unnamed: 0'], errors='ignore')
     #uniform the PICs name
@@ -79,14 +88,13 @@ def extract_keys(excel_file_path) -> dict:
     for index, row in df.iterrows():
         list_alternatives = []
         if isinstance(row['PIC NEW'], str) :
-            list_alternatives.append(row['PIC NEW'].upper().replace('_', '-').strip())
+            list_alternatives.append(clean_string(row['PIC NEW']))
         if isinstance(row['EQUIVALENT DESIGNATIONS'], str):
             for syn in row['EQUIVALENT DESIGNATIONS'].split(','):
-                syn_cleaned = syn.upper().replace('_','-').strip()
-                #print(syn_cleaned)
+                syn_cleaned = clean_string(syn)
                 list_alternatives.append(syn_cleaned)
         if isinstance(row['PIC OLD'], str):
-            processed_key_old = row['PIC OLD'].upper().replace('_', '-').strip()
+            processed_key_old = clean_string(row['PIC OLD'])
             output_dict[processed_key_old] = list_alternatives
         else:
             print(f"in index {index} there is a wrong PIC OLD that is: {row['PIC OLD']}")
@@ -95,9 +103,9 @@ def extract_keys(excel_file_path) -> dict:
 
 def find_key(dict, value) -> str:
     output_str = ""
-    for key, list_values in dict_keys.items():
+    for key, list_values in dict.items():
         for token in list_values:
-            token = token.upper().replace('_','-').strip()
+            #token = token.upper().replace('_','-').strip()
             if token==value:
                 output_str = key
     
@@ -108,7 +116,7 @@ def uniform_pics(dict_keys, df):
     nrows = df.shape[0]
     counter = 1
     for index, row in tqdm(df.iterrows(), total=nrows):
-        old_pic = row['PIC'].upper().replace('_','-').strip()
+        old_pic = row['PIC']
         if old_pic not in dict_keys:
             for value in dict_keys.values():
                 for token in value:
@@ -132,19 +140,24 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description="Merge and preprocess Excel files inside the folder")
     parser.add_argument("--folder_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/DATASET_FOLDER",
                         help="path of the folder where the different excels are stored")
-    parser.add_argument("--output_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/output_file.csv",
+    parser.add_argument("--output_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/unified_dataset.csv",
                         help="path of the output csv file containing all the ones in folder_path")
     parser.add_argument("--PIC_keys_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/legenda_PIC_new.xlsx",
                         help=".xlsx document containing the different denominations for each PIC" )
+    parser.add_argument("--output_xlsx_path", type=str, default="/home/pmontresori/Desktop/ALSTOM/unified_dataset.xlsx",
+                        help="path of the output csv file containing all the ones in folder_path")
 
     #------------------------ DATASET MERGING AND CLEANING ------------------------
     args = parser.parse_args()
     folder_path = args.folder_path
     output_path = args.output_path
+    output_xlsx_path = args.output_xlsx_path
     PIC_keys_path = args.PIC_keys_path
 
     dict_keys = extract_keys(PIC_keys_path)
-    unified_csv = aggregate_xlsx(folder_path=folder_path, output_path=output_path, dict_keys=dict_keys)
+    unified_csv = aggregate_xlsx(folder_path=folder_path, output_path=output_path, dict_keys=dict_keys, output_xlsx_path=output_xlsx_path)
+
+
 
     
 
