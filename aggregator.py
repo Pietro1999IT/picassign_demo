@@ -44,12 +44,11 @@ def aggregate_xlsx(folder_path, output_path, dict_keys, output_xlsx_path):
     print('file saved!')
     return output_df
 
-def clean_string(string_pic) -> str:
+def clean_string(string_pic):
     if string_pic!="":
-        return string_pic.upper().strip().replace('_','-')
+        return string_pic.upper().strip().replace('_','-').replace("SERVICE (MANTAINALIBILTY, LOGISTIC SUPPORT)", "ISR")
     else:
         print('there is an error! an empty string has been passed to the clean_string function!!!')
-
 
 def check_over_rows(n_rows_before, n_rows_after, name_task):
     if n_rows_after!=n_rows_before:
@@ -78,9 +77,10 @@ def clean_df(df, dict_keys):
     #remove an empty column that has been formed with the merge
     #df_output = df_output.drop(columns=['Unnamed: 0'])
     #uniform the PICs name
-    uniform_pics(dict_keys, df_output)
+    df_output['PIC'] = df_output['PIC'].apply(lambda pic: adjust_pics(dict_keys, pic))
+    #uniform_pics(dict_keys, df_output)
     #remove the rows that, even after the uniform_pics() step are not uniform 
-    check_over_PICs(df_output,dict_keys )
+    #check_over_PICs(df_output,dict_keys )
     return df_output
 
 def extract_keys(excel_file_path) -> dict:
@@ -112,20 +112,44 @@ def find_key(dict, value) -> str:
     
     return output_str
                 
+def adjust_pics(dict_keys, old_pic):
+    if old_pic in dict_keys:
+        return old_pic
+    else:
+        #print(f'old pic-->{old_pic} not in dict_keys!!')
+        bool_found = False
+        for value_list in dict_keys.values():
+            for value in value_list:
+                if value == old_pic:
+                    bool_found = True
+        if bool_found == False:
+            print(f"the new pic correspondent to--->{old_pic} is not found inside dict_keys() values")
+            return old_pic
+        else:
+            #print('value is found inside dict_keys()')
+            corr_key = find_key(dict_keys, old_pic)
+            if corr_key!="":
+                #print(f"old pic-->{old_pic} will be substituted by-->{corr_key}")
+                return corr_key
+            else:
+                print(f'ERROR!!!!! the key correspondent to the value {old_pic} has not been found')
+
 
 def uniform_pics(dict_keys, df):
     nrows = df.shape[0]
     counter = 1
     for index, row in tqdm(df.iterrows(), total=nrows):
         old_pic = row['PIC']
-        if old_pic not in dict_keys.keys():
+        if old_pic in dict_keys:
+            continue
+        else:
             for value in dict_keys.values():
                 for token in value:
                     if token == old_pic:
                         corr_key = find_key(dict_keys, token)
                         if corr_key!="":
-                            df.loc[index, 'PIC'] = corr_key
-                            print(f"{counter} th value changed!! the old value->{old_pic} || the new value->{corr_key} ")
+                            df.at[index, 'PIC'] = corr_key
+                            #print(f"{counter} th value changed!! the old value->{old_pic} || the new value->{corr_key} ")
                             counter += 1
         #else:
             #print(f"old pic----> {row['PIC']} is in keys-->`{dict_keys.keys()}")
@@ -134,10 +158,9 @@ def check_over_PICs(df, dict_keys):
     #print('df.columns are--->', list(df.columns))
     for index, row in df.iterrows():
         if row['PIC'] not in dict_keys.keys():
-            #print(f"ERROR! the PIC {row['PIC']} it is not correct! ")
-            df = df.drop(index)
-    
-    return df
+            print(f"ERROR! the PIC {row['PIC']} it is not correct! ")
+            df.drop(index)
+
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description="Merge and preprocess Excel files inside the folder")
