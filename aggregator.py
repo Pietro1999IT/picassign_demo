@@ -77,6 +77,8 @@ def clean_df(df, dict_keys):
     df_output['PIC'] = df_output['PIC'].apply(lambda pic: adjust_pics(dict_keys, pic))
     #remove the rows that, even after the uniform_pics() step are not uniform 
     check_over_PICs(df_output,dict_keys)
+    #now that are all requirements, remove the column 'Type' inplace
+    df_output.drop('Type', axis=1, inplace=True)
     return df_output
 
 def extract_keys(excel_file_path) -> dict:

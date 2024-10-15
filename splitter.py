@@ -1,0 +1,36 @@
+"""
+This script aims at receiving the unified_dataset.csv that is coming out from 
+aggregator.py and split it into two csv after removing the PICs that are assigned
+only once (a limit of scikit-learn split function):
+    - a training_csv that contains 90% of the rows that is used in the model
+      learning process (train and validation partitions).
+    - a testing_csv that contains 10% of the rows and it is used for evaluating
+      the performances with respect to the human ground truth annotations.
+"""
+
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+def split_csv(unified_dataset_path, output_train_path, output_test_path):
+    df = drop_low_value_labels(unified_dataset_path)
+    train_data, test_data = train_test_split(df, test_size=0.1, stratify=df['PIC'], random_state=42)
+    train_data.to_csv(output_train_path, index=False)
+    test_data.to_csv(output_test_path, index=False)
+
+def drop_low_value_labels(csv_path):
+    df = pd.read_csv(csv_path)
+    value_counts = df['PIC'].value_counts()
+    dict_pic_to_remove = {row: value for row, value in value_counts.items() if value <2}
+    print(f'right now we have {df.shape[0]} lines, we remove the items with PIC assigned less than 1 time...')
+    df = df[~df['PIC'].isin(dict_pic_to_remove)]
+    print(f' the final number of lines is -->{df.shape[0]}')
+    df.drop('doc_name', axis=1, inplace=True)
+    return df
+
+if __name__=="__main__":
+    unified_dataset_path = "/home/pmontresori/Desktop/ALSTOM/unified_dataset.csv"
+    output_train_path = "/home/pmontresori/Desktop/ALSTOM/training.csv"
+    output_test_path = "/home/pmontresori/Desktop/ALSTOM/testing.csv"
+    split_csv(unified_dataset_path, output_train_path, output_test_path)
+    print('the testing.csv and training.csv file have been saved!')
+
