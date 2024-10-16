@@ -11,12 +11,15 @@ only once (a limit of scikit-learn split function):
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
+def extract_number(code):
+    return int(code.split('_')[1])
+
 def split_csv(unified_dataset_path, output_train_path, output_test_path):
     df = drop_low_value_labels(unified_dataset_path)
     train_data, test_data = train_test_split(df, test_size=0.1, stratify=df['PIC'], random_state=42)
     #sort both train_data and test_data based on the 'code' column
-    train_data = train_data.sort_values(by='code').reset_index(drop=True)
-    test_data = test_data.sort_values(by='code').reset_index(drop=True)
+    train_data = train_data.sort_values(by='code', key= lambda x: x.apply(extract_number)).reset_index(drop=True)
+    test_data = test_data.sort_values(by='code', key= lambda x: x.apply(extract_number)).reset_index(drop=True)
     train_data.to_csv(output_train_path, index=False)
     test_data.to_csv(output_test_path, index=False)
     print(f'the train size is->{train_data.shape[0]} || the test size is ->{test_data.shape[0]}')
