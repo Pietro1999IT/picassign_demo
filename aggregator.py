@@ -79,6 +79,8 @@ def clean_df(df, dict_keys):
     check_over_PICs(df_output,dict_keys)
     #now that are all requirements, remove the column 'Type' inplace
     df_output.drop('Type', axis=1, inplace=True)
+    #add a new column "code" that will be used later for matching with embeddings
+    df_output['code'] = ['code_' + str(i) for i in range(len(df_output))]
     return df_output
 
 def extract_keys(excel_file_path) -> dict:
