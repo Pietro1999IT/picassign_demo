@@ -7,6 +7,7 @@ import os
 import json
 import tqdm
 import torch
+from tqdm import tqdm
 from transformers import AutoTokenizer, AutoModel
 
 
@@ -21,11 +22,13 @@ def get_embedding(text):
         return outputs.last_hidden_state.mean(dim=1).squeeze().numpy()
     
 
-if __name__=="main":
+if __name__=="__main__":
     #we execute it from inside picassign_demo
     current_wd = os.getcwd()
     csv_path = os.path.join(current_wd, "training.csv")
+    print('csv_path---->', csv_path)
     output_json_path = os.path.join(current_wd, "bert_embeddings.json")
+    print('output_path--->', output_json_path)
     output_dict = {}
     df = pd.read_csv(csv_path)
     
