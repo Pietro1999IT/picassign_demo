@@ -23,14 +23,18 @@ def get_embedding(text):
 
 if __name__=="main":
     #we execute it from inside picassign_demo
-    csv_path = "training.csv"
-    output_json_path = "bert_embeddings.json"
+    current_wd = os.getcwd()
+    csv_path = os.path.join(current_wd, "training.csv")
+    output_json_path = os.path.join(current_wd, "bert_embeddings.json")
     output_dict = {}
     df = pd.read_csv(csv_path)
     
     with open(output_json_path, 'w') as output_file_json:
         for index, row in tqdm(df.iterrows(), total=df.shape[0]):
+            print('we are inside the dataframe! row ', row)
             output_dict[row['code']] = get_embedding(row['Text'])
+            print('an embedding for row ', index)
+            print(output_dict[row['code']])
         
         json.dump(output_dict, output_file_json)
 
