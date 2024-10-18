@@ -7,6 +7,7 @@ import os
 import numpy as np
 import json
 import tqdm
+import argparse
 import torch
 from tqdm import tqdm
 from transformers import AutoTokenizer, AutoModel
@@ -28,15 +29,24 @@ def apply_embedding_save(output_json_path, df, embedding_type):
 
 if __name__=="__main__":
 
+    parser = argparse.ArgumentParser(description="script that performs the train pipeline")
+    parser.add_argument("--input_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
+                    help="path of the input file processed by train.py")
+    parser.add_argument("--output_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/tfidf_representation.jsonl",
+                    help="path to the output file processed by the train.py")
+    parser.add_argument("--text_representation", type=str, default="tf-idf", options=['bert','tfidf'],
+                    help="type of text_representation to be used")
+
+    args = parser.parse_args()
+    input_path = args.input_path
+    output_path = args.output_path
+    text_representation = args.text_representation
+
+
     model_name = 'bert-base-uncased'
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModel.from_pretrained(model_name)
-    #we execute it from inside picassign_demo
-    current_wd = os.getcwd()
-    csv_path = os.path.join(current_wd, "training.csv")
-    output_json_path = os.path.join(current_wd, "bert_embeddings.json")
-    
-    tqdm.pandas()
+   
     output_dict = {}
     df = pd.read_csv(csv_path)
     
