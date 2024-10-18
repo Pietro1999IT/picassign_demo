@@ -1,0 +1,2 @@
+#remove all the content inside the DATA folder that contains embeddings, datasets, images, intermediate results
+DATA/
