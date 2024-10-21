@@ -29,7 +29,7 @@ def apply_representation(text, text_representation) -> list:
     else:
         return empty_list
     
-def generate_and_save_representation(df, output_path):
+def generate_and_save_representation(df, output_path) -> None:
     with open(output_path, 'w') as jsonl_file:
         for index, row in tqdm(df.iterrows(), total=df.shape[0]):
             output_dict = {}
@@ -61,6 +61,15 @@ def encode_features(representation_input_path, df) -> pd.DataFrame:
     df = pd.DataFrame(rows_list, columns=list_columns)
     return df
     
+def clean_df_for_split(df) -> pd.DataFrame:
+    value_counts = df['PIC'].value_counts()
+    dict_pic_to_remove = {row: value for row, value in value_counts.items() if value <2}
+    if dict_pic_to_remove:
+        print(f'right now we have {df.shape[0]} lines, we remove the items with PIC assigned less than 1 time...')
+        df = df[~df['PIC'].isin(dict_pic_to_remove)]
+        print(f' the final number of lines is -->{df.shape[0]}')
+    return df
+
 
     
 
@@ -82,9 +91,10 @@ if __name__=="__main__":
     classifier = MLPClassifier(hidden_layer_sizes=(64,32), max_iter=500, random_state=42)
 
     df = pd.read_csv(input_dataset_path)
-    X = df.iloc[:, :-1]
-    y = df.iloc[:, -1]
-    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size = 0.2, stratify=y, random_state=42)
+    df = clean_df_for_split(df)
+    X = df[['Text', 'code']]
+    y = df[['PIC']]
+    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size = 0.1, stratify=y, random_state=42)
 
     X_train_encoded = encode_features(representation_input_path, X_train)
     y_train_encoded = encoder.fit_transform(y_train.reshape(-1,1))
