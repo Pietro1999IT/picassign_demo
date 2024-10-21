@@ -10,6 +10,8 @@ import argparse
 import torch
 
 from tqdm import tqdm
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder
 from sklearn.neural_network import MLPClassifier
 from transformers import AutoTokenizer, AutoModel
 
@@ -45,50 +47,52 @@ def retrieve_embedding(jsonl_file, code_id_row) -> list:
         
         return list_embedding
 
-def prepare_dataset(representation_input_path, df) -> pd.DataFrame:
+def encode_features(representation_input_path, df) -> pd.DataFrame:
     rows_list = []
     with open(representation_input_path, 'r') as jsonl_file:
         for index, row in tqdm(df.iterrows(), total=df.shape[0]):
             code_id = row['code']
             list_embeddings = retrieve_embedding(jsonl_file, code_id)
-            list_embeddings.append(row['PIC'])
             rows_list.append(list_embeddings)
     
     embedding_size = len(rows_list[0])
     print(embedding_size)
     list_columns = [f"embedding_{i}" for i in range(embedding_size-1)]
-    list_columns.append('label')
     df = pd.DataFrame(rows_list, columns=list_columns)
     return df
     
-
-
-
 
     
 
 if __name__=="__main__":
 
     parser = argparse.ArgumentParser(description="script that performs the train pipeline")
-    parser.add_argument("--training_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
+    parser.add_argument("--input_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
                     help="path of the training dataset that is further divided into train and validation")
-    parser.add_argument("--testing_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/testing.csv",
-                    help="path of the testing dataset used after training to evaluate the model")
     parser.add_argument("--representation_input_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/bert_embeddings.jsonl",
                     help="path to the text representation used to pre-process text")
     parser.add_argument("--text_representation", type=str, default="bert", choices=['bert','tfidf'],
                     help="type of text_representation to be used")
 
     args = parser.parse_args()
-    training_dataset_path = args.training_dataset
-    testing_dataset_path = args.testing_dataset
+    input_dataset_path = args.input_dataset
     representation_input_path = args.representation_input_path
     text_representation = args.text_representation
+    encoder = OneHotEncoder(sparse=False)
+    classifier = MLPClassifier(hidden_layer_sizes=(64,32), max_iter=500, random_state=42)
 
-    
-    df = pd.read_csv(training_dataset_path)
-    #print('the size of the dataframe is--->', df.shape)
-    prepare_dataset(representation_input_path, df)
+    df = pd.read_csv(input_dataset_path)
+    X = df.iloc[:, :-1]
+    y = df.iloc[:, -1]
+    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size = 0.2, stratify=y, random_state=42)
+
+    X_train_encoded = encode_features(representation_input_path, X_train)
+    y_train_encoded = encoder.fit_transform(y_train.reshape(-1,1))
+    classifier.fit(X_train_encoded, y_train_encoded)
+
+    # TODO set the training and create the parser for the parameters
+
+    # TODO create the metrics, the validation step, log everything to wandb
 
     
 
