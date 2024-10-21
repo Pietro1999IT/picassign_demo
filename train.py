@@ -46,11 +46,22 @@ def retrieve_embedding(jsonl_file, code_id_row) -> list:
         return list_embedding
 
 def prepare_dataset(representation_input_path, df) -> pd.DataFrame:
-    data = []
+    rows_list = []
     with open(representation_input_path, 'r') as jsonl_file:
-        for _, row in tqdm(df.iterrows(), total=df.shape[0]):
+        for index, row in tqdm(df.iterrows(), total=df.shape[0]):
             code_id = row['code']
             list_embeddings = retrieve_embedding(jsonl_file, code_id)
+            list_embeddings.append(row['PIC'])
+            rows_list.append(list_embeddings)
+    
+    embedding_size = len(rows_list[0])
+    print(embedding_size)
+    list_columns = [f"embedding_{i}" for i in range(embedding_size-1)]
+    list_columns.append('label')
+    df = pd.DataFrame(rows_list, columns=list_columns)
+    return df
+    
+
 
 
 
@@ -76,7 +87,9 @@ if __name__=="__main__":
 
     
     df = pd.read_csv(training_dataset_path)
+    #print('the size of the dataframe is--->', df.shape)
     prepare_dataset(representation_input_path, df)
+
     
 
     
