@@ -6,15 +6,15 @@ import pandas as pd
 import os
 import numpy as np
 import json
-from tqdm import tqdm
 import argparse
 import torch
+
 from tqdm import tqdm
+from sklearn.neural_network import MLPClassifier
 from transformers import AutoTokenizer, AutoModel
 
 
-def apply_representation(text, text_representation):
-    
+def apply_representation(text, text_representation) -> list:
     empty_list = []
     if text_representation=="bert":
         tokenizer = AutoTokenizer.from_pretrained('bert-base-uncased')
@@ -26,6 +26,32 @@ def apply_representation(text, text_representation):
 
     else:
         return empty_list
+    
+def generate_and_save_representation(df, output_path):
+    with open(output_path, 'w') as jsonl_file:
+        for index, row in tqdm(df.iterrows(), total=df.shape[0]):
+            output_dict = {}
+            output_dict[row['code']] = apply_representation(row['Text'], text_representation)
+            jsonl_file.write(json.dumps(output_dict) + '\n')
+
+def retrieve_embedding(jsonl_file, code_id_row) -> list:
+        list_embedding = []
+        for line in jsonl_file:
+            dict_content = json.loads(line.strip())
+            code_id = list(dict_content.keys())[0]
+            if code_id_row == code_id:
+                list_embedding = list(dict_content.values())[0]
+                break
+        
+        return list_embedding
+
+def prepare_dataset(representation_input_path, df) -> pd.DataFrame:
+    data = []
+    with open(representation_input_path, 'r') as jsonl_file:
+        for _, row in tqdm(df.iterrows(), total=df.shape[0]):
+            code_id = row['code']
+            list_embeddings = retrieve_embedding(jsonl_file, code_id)
+
 
 
     
@@ -33,25 +59,26 @@ def apply_representation(text, text_representation):
 if __name__=="__main__":
 
     parser = argparse.ArgumentParser(description="script that performs the train pipeline")
-    parser.add_argument("--input_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
-                    help="path of the input file processed by train.py")
-    parser.add_argument("--output_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/tfidf_representation.jsonl",
-                    help="path to the output file processed by the train.py")
+    parser.add_argument("--training_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
+                    help="path of the training dataset that is further divided into train and validation")
+    parser.add_argument("--testing_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/testing.csv",
+                    help="path of the testing dataset used after training to evaluate the model")
+    parser.add_argument("--representation_input_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/bert_embeddings.jsonl",
+                    help="path to the text representation used to pre-process text")
     parser.add_argument("--text_representation", type=str, default="bert", choices=['bert','tfidf'],
                     help="type of text_representation to be used")
 
     args = parser.parse_args()
-    input_path = args.input_path
-    output_path = args.output_path
+    training_dataset_path = args.training_dataset
+    testing_dataset_path = args.testing_dataset
+    representation_input_path = args.representation_input_path
     text_representation = args.text_representation
-  
-    df = pd.read_csv(input_path)
+
     
-    with open(output_path, 'w') as jsonl_file:
-        for index, row in tqdm(df.iterrows(), total=df.shape[0]):
-            output_dict = {}
-            output_dict[row['code']] = apply_representation(row['Text'], text_representation)
-            jsonl_file.write(json.dumps(output_dict) + '\n')
+    df = pd.read_csv(training_dataset_path)
+    prepare_dataset(representation_input_path, df)
+    
+
     
     
 
