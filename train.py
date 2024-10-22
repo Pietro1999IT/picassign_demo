@@ -51,15 +51,16 @@ def encode_features(representation_input_path, df) -> pd.DataFrame:
     rows_list = []
     list_index = []
     with open(representation_input_path, 'r') as jsonl_file:
+        jsonl_data = list(jsonl_file)
         for index, row in tqdm(df.iterrows(), total=df.shape[0]):
             code_id = row['code']
-            list_embeddings = retrieve_embedding(jsonl_file, code_id)
+            list_embeddings = retrieve_embedding(jsonl_data, code_id)
             rows_list.append(list_embeddings)
             list_index.append(index)
     
     embedding_size = len(rows_list[0])
     print(embedding_size)
-    list_columns = [f"embedding_{i}" for i in range(embedding_size-1)]
+    list_columns = [f"embedding_{i}" for i in range(embedding_size)]
     df = pd.DataFrame(rows_list, columns=list_columns, index=list_index)
     return df
     
@@ -89,7 +90,7 @@ if __name__=="__main__":
     input_dataset_path = args.input_dataset
     representation_input_path = args.representation_input_path
     text_representation = args.text_representation
-    encoder = OneHotEncoder(sparse=False)
+    encoder = OneHotEncoder(sparse_output=False)
     classifier = MLPClassifier(hidden_layer_sizes=(64,32), max_iter=500, random_state=42)
 
     df = pd.read_csv(input_dataset_path)
