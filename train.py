@@ -81,7 +81,7 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description="script that performs the train pipeline")
     parser.add_argument("--train_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
                     help="path of the training dataset")
-    parser.add_argument("--val_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
+    parser.add_argument("--val_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/validating.csv",
                     help="path of the validation dataset")    
     parser.add_argument("--text_representation_train_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/train_embeddings.jsonl",
                     help="path of text_representation to be used for training")
@@ -103,24 +103,30 @@ if __name__=="__main__":
     X_val = df_val[['Text', 'code']]
     y_val = df_val[['PIC']]
 
-    encoder = OneHotEncoder(sparse_output=False)
+    encoder = OneHotEncoder(sparse_output=False, handle_unknown='ignore')
     X_train_encoded = encode_features(representation_train_path, X_train)
     y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
     print('number of features is--->', X_train_encoded.shape[1])
     
-    classifier = MLPClassifier(hidden_layer_sizes=(768,768), max_iter=80, random_state=42, verbose=True)
+    classifier = MLPClassifier(hidden_layer_sizes=(768,768), max_iter=2, random_state=42, verbose=True)
     classifier.fit(X_train_encoded, y_train_encoded)
 
     X_val_encoded = encode_features(representation_val_path, X_val)
-    y_val_encoded = encoder.fit_transform(y_val.values.reshape(-1,1))
     
-    y_pred = classifier.predict(X_val_encoded)
+    y_pred_encoded = classifier.predict(X_val_encoded)
+    count_without_one = (y_pred_encoded.sum(axis=1) == 0).sum()
+    print(count_without_one)
+    print('the total number of elements in the pred dataset is--->', df_val.shape)
+    #to do accuracy, we convert back the labels into the original str format 
+    y_pred = encoder.inverse_transform(y_pred_encoded)
+    y_pred = [str(list(pred)[0]) for pred in list(y_pred)]
+    print(y_pred)
 
     accuracy = accuracy_score(y_val, y_pred)
     print(f"Accuracy: {accuracy:.2f}")
 
 
-    class_report = classification_report(y_val_encoded, y_pred)
+    class_report = classification_report(y_val, y_pred)
     print("Classification Report:\n", class_report)
 
     # TODO set the training and create the parser for the parameters
