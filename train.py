@@ -49,16 +49,18 @@ def retrieve_embedding(jsonl_file, code_id_row) -> list:
 
 def encode_features(representation_input_path, df) -> pd.DataFrame:
     rows_list = []
+    list_index = []
     with open(representation_input_path, 'r') as jsonl_file:
         for index, row in tqdm(df.iterrows(), total=df.shape[0]):
             code_id = row['code']
             list_embeddings = retrieve_embedding(jsonl_file, code_id)
             rows_list.append(list_embeddings)
+            list_index.append(index)
     
     embedding_size = len(rows_list[0])
     print(embedding_size)
     list_columns = [f"embedding_{i}" for i in range(embedding_size-1)]
-    df = pd.DataFrame(rows_list, columns=list_columns)
+    df = pd.DataFrame(rows_list, columns=list_columns, index=list_index)
     return df
     
 def clean_df_for_split(df) -> pd.DataFrame:
