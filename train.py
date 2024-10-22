@@ -44,17 +44,17 @@ def retrieve_embedding(jsonl_file, code_id_row) -> list:
             if code_id_row == code_id:
                 list_embedding = list(dict_content.values())[0]
                 break
-        
+        if len(list_embedding) != 768:
+            print(f'ERROR!!! the embedding corresponding to id row-->{code_id_row} does not contains 768 numbers but {len(list_embedding)}')
         return list_embedding
 
 def encode_features(representation_input_path, df) -> pd.DataFrame:
     rows_list = []
     list_index = []
     with open(representation_input_path, 'r') as jsonl_file:
-        jsonl_data = list(jsonl_file)
         for index, row in tqdm(df.iterrows(), total=df.shape[0]):
             code_id = row['code']
-            list_embeddings = retrieve_embedding(jsonl_data, code_id)
+            list_embeddings = retrieve_embedding(jsonl_file, code_id)
             rows_list.append(list_embeddings)
             list_index.append(index)
     
@@ -64,8 +64,7 @@ def encode_features(representation_input_path, df) -> pd.DataFrame:
     df = pd.DataFrame(rows_list, columns=list_columns, index=list_index)
     return df
     
-def clean_df_for_split(df) -> pd.DataFrame:
-    value_counts = df['PIC'].value_counts()
+def clean_df_for_split(df, value_counts) -> pd.DataFrame:
     dict_pic_to_remove = {row: value for row, value in value_counts.items() if value <2}
     if dict_pic_to_remove:
         print(f'right now we have {df.shape[0]} lines, we remove the items with PIC assigned less than 1 time...')
@@ -79,28 +78,36 @@ def clean_df_for_split(df) -> pd.DataFrame:
 if __name__=="__main__":
 
     parser = argparse.ArgumentParser(description="script that performs the train pipeline")
-    parser.add_argument("--input_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
-                    help="path of the training dataset that is further divided into train and validation")
-    parser.add_argument("--representation_input_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/bert_embeddings.jsonl",
-                    help="path to the text representation used to pre-process text")
-    parser.add_argument("--text_representation", type=str, default="bert", choices=['bert','tfidf'],
-                    help="type of text_representation to be used")
-
+    parser.add_argument("--train_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
+                    help="path of the training dataset")
+    parser.add_argument("--val_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
+                    help="path of the validation dataset")    
+    parser.add_argument("--text_representation_train_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/train_embeddings.jsonl",
+                    help="path of text_representation to be used for training")
+    parser.add_argument("--text_representation_val_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/val_embeddings.jsonl",
+                    help="path of text_representation to be used for validation")
+    
+    
     args = parser.parse_args()
-    input_dataset_path = args.input_dataset
-    representation_input_path = args.representation_input_path
-    text_representation = args.text_representation
+    train_dataset_path = args.train_dataset
+    val_dataset_path = args.val_dataset
+    representation_train_path = args.text_representation_train_path
+    representation_val_path = args.text_representation_val_path
+    
+
+    df_train = pd.read_csv(train_dataset_path)
+    df_val = pd.read_csv(val_dataset_path)
+    X_train = df_train[['Text', 'code']]
+    y_train = df_train[['PIC']]
+    X_val = df_val[['Text', 'code']]
+    y_val = df_val[['PIC']]
+
     encoder = OneHotEncoder(sparse_output=False)
-    classifier = MLPClassifier(hidden_layer_sizes=(64,32), max_iter=500, random_state=42)
-
-    df = pd.read_csv(input_dataset_path)
-    df = clean_df_for_split(df)
-    X = df[['Text', 'code']]
-    y = df[['PIC']]
-    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size = 0.1, stratify=y, random_state=42)
-
-    X_train_encoded = encode_features(representation_input_path, X_train)
-    y_train_encoded = encoder.fit_transform(y_train.reshape(-1,1))
+    X_train_encoded = encode_features(representation_train_path, X_train)
+    y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
+    print('number of features is--->', X_train_encoded.shape[1])
+    
+    classifier = MLPClassifier(hidden_layer_sizes=(5,32), max_iter=158600, random_state=42)
     classifier.fit(X_train_encoded, y_train_encoded)
 
     # TODO set the training and create the parser for the parameters

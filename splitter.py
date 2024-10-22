@@ -31,13 +31,13 @@ def drop_low_value_labels(csv_path):
     print(f'right now we have {df.shape[0]} lines, we remove the items with PIC assigned less than 1 time...')
     df = df[~df['PIC'].isin(dict_pic_to_remove)]
     print(f' the final number of lines is -->{df.shape[0]}')
-    df.drop('doc_name', axis=1, inplace=True)
+    #df.drop('doc_name', axis=1, inplace=True)
     return df
 
 if __name__=="__main__":
-    unified_dataset_path = "/home/pmontresori/Desktop/ALSTOM/unified_dataset.csv"
-    output_train_path = "/home/pmontresori/Desktop/ALSTOM/training.csv"
-    output_test_path = "/home/pmontresori/Desktop/ALSTOM/testing.csv"
+    unified_dataset_path = "/home/pmontresori/Desktop/picassign_demo/DATA/training.csv"
+    output_train_path = "/home/pmontresori/Desktop/picassign_demo/DATA/new_training.csv"
+    output_test_path = "/home/pmontresori/Desktop/picassign_demo/DATA/validating.csv"
     split_csv(unified_dataset_path, output_train_path, output_test_path)
     print('the testing.csv and training.csv file have been saved!')
 
