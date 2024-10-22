@@ -104,23 +104,26 @@ if __name__=="__main__":
     y_val = df_val[['PIC']]
 
     encoder = OneHotEncoder(sparse_output=False, handle_unknown='ignore')
+    print('----------starting encoding the Text of the training requirements----------')
     X_train_encoded = encode_features(representation_train_path, X_train)
     y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
-    print('number of features is--->', X_train_encoded.shape[1])
+    n_features = int(X_train_encoded.shape[1])
+    # TODO metti informazioni interessanti tipo a riquadro sul training set e sulle features
     
-    classifier = MLPClassifier(hidden_layer_sizes=(768,768), max_iter=2, random_state=42, verbose=True)
+    classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), max_iter=80, random_state=42, verbose=True)
+    print('----------starting the training process----------')
     classifier.fit(X_train_encoded, y_train_encoded)
 
+    print('----------starting encoding the Text of the evaluation requirements----------')
     X_val_encoded = encode_features(representation_val_path, X_val)
     
+    print('-----------starting the evaluation process----------')
     y_pred_encoded = classifier.predict(X_val_encoded)
     count_without_one = (y_pred_encoded.sum(axis=1) == 0).sum()
-    print(count_without_one)
-    print('the total number of elements in the pred dataset is--->', df_val.shape)
+    print('the items that has been detected as None are--->',count_without_one)
     #to do accuracy, we convert back the labels into the original str format 
     y_pred = encoder.inverse_transform(y_pred_encoded)
     y_pred = [str(list(pred)[0]) for pred in list(y_pred)]
-    print(y_pred)
 
     accuracy = accuracy_score(y_val, y_pred)
     print(f"Accuracy: {accuracy:.2f}")
