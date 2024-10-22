@@ -12,6 +12,7 @@ import torch
 from tqdm import tqdm
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OneHotEncoder
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.neural_network import MLPClassifier
 from transformers import AutoTokenizer, AutoModel
 
@@ -107,8 +108,20 @@ if __name__=="__main__":
     y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
     print('number of features is--->', X_train_encoded.shape[1])
     
-    classifier = MLPClassifier(hidden_layer_sizes=(5,32), max_iter=158600, random_state=42)
+    classifier = MLPClassifier(hidden_layer_sizes=(768,768), max_iter=80, random_state=42, verbose=True)
     classifier.fit(X_train_encoded, y_train_encoded)
+
+    X_val_encoded = encode_features(representation_val_path, X_val)
+    y_val_encoded = encoder.fit_transform(y_val.values.reshape(-1,1))
+    
+    y_pred = classifier.predict(X_val_encoded)
+
+    accuracy = accuracy_score(y_val, y_pred)
+    print(f"Accuracy: {accuracy:.2f}")
+
+
+    class_report = classification_report(y_val_encoded, y_pred)
+    print("Classification Report:\n", class_report)
 
     # TODO set the training and create the parser for the parameters
 
