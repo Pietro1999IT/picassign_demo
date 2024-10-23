@@ -36,7 +36,7 @@ def generate_and_save_representation(df, output_path) -> None:
     with open(output_path, 'w') as jsonl_file:
         for index, row in tqdm(df.iterrows(), total=df.shape[0]):
             output_dict = {}
-            output_dict[row['code']] = apply_representation(row['Text'], text_representation)
+            output_dict[row['code']] = apply_representation(row['Text'], 'bert')
             jsonl_file.write(json.dumps(output_dict) + '\n')
 
 def retrieve_embedding(jsonl_file, code_id_row) -> list:
@@ -49,6 +49,8 @@ def retrieve_embedding(jsonl_file, code_id_row) -> list:
                 break
         if len(list_embedding) != 768:
             print(f'ERROR!!! the embedding corresponding to id row-->{code_id_row} does not contains 768 numbers but {len(list_embedding)}')
+        if all(int(x)==0 for x in list_embedding):
+            print(f'ERROR!!! the embedding list contains all zero')
         return list_embedding
 
 def encode_features(representation_input_path, df) -> pd.DataFrame:
@@ -76,7 +78,6 @@ def clean_df_for_split(df, value_counts) -> pd.DataFrame:
     return df
 
 
-    
 
 if __name__=="__main__":
 
@@ -91,11 +92,11 @@ if __name__=="__main__":
                     help="path of text_representation to be used for validation (es BERT embeddings or tf-idf)")
     parser.add_argument("--n_epochs", type=int, default=10,
                     help="number of epochs used to train over the full dataset")
-    parser.add_argument("activation_function", type=str, default="relu", choices= ["logistic", "tanh", "relu"],
+    parser.add_argument("--activation_function", type=str, default="tanh", choices= ["logistic", "tanh", "relu"],
                     help="activation function used by the classifier")
-    parser.add_argument("solver", type=str, default="adam", choices=["lbfgs", "sgd", "adam"],
-                    help="the solver for weight optimization")
-    parser.add_argument("encoding_handling", type="str", default="ignore", choices=["error", "ignore"],
+    parser.add_argument("--optimizer", type=str, default="adam", choices=["lbfgs", "sgd", "adam"],
+                    help="the optimizer for weight optimization")
+    parser.add_argument("--encoding_handling", type=str, default="ignore", choices=["error", "ignore", "warn"],
                     help="how to handling unknown categories when i do inverse_transform")
     
     
@@ -104,6 +105,10 @@ if __name__=="__main__":
     val_dataset_path = args.val_dataset
     representation_train_path = args.text_representation_train_path
     representation_val_path = args.text_representation_val_path
+    encoding_handling = args.encoding_handling
+    activation_function = args.activation_function
+    optimizer = args.optimizer
+    n_epocs = args.num_epochs
     
 
     df_train = pd.read_csv(train_dataset_path)
@@ -117,21 +122,29 @@ if __name__=="__main__":
     if bool(unknowns_categories):
         print('ERROR! there are unknown labels in the val set that cannot be encoded: \n', unknowns_categories)
 
-    encoder = OneHotEncoder(sparse_output=False, handle_unknown='error')
+    encoder = OneHotEncoder(sparse_output=False, handle_unknown=encoding_handling)
     print('----------starting encoding the Text of the training requirements----------')
     X_train_encoded = encode_features(representation_train_path, X_train)
     y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
     n_features = int(X_train_encoded.shape[1])
     # TODO metti informazioni interessanti tipo a riquadro sul training set e sulle features
     
-    classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), max_iter=200, random_state=42, verbose=True)
+    classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), 
+                               max_iter=10, 
+                               random_state=42, 
+                               verbose=True, 
+                               activation=activation_function)
+    
     print('----------starting the training process----------')
     classifier.fit(X_train_encoded, y_train_encoded)
 
     print('----------starting encoding the Text of the evaluation requirements----------')
     X_val_encoded = encode_features(representation_val_path, X_val)
     
-    print('-----------starting the evaluation process----------')
+    print('----------starting the evaluation process----------')
+    probs = classifier.predict_proba(X_val_encoded)
+    print("y probs coming out from X_val are:")
+    print(probs)
     y_pred_encoded = classifier.predict(X_val_encoded)
     print("y pred encoded are:\n")
     print(y_pred_encoded)
