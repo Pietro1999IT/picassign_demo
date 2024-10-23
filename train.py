@@ -108,7 +108,7 @@ if __name__=="__main__":
     unknowns_categories = set(y_val) - set(y_train)
     print('the unknowns labels that the encoder is not able to process in val are: \n', unknowns_categories)
 
-    encoder = OneHotEncoder(sparse_output=False, handle_unknown='ignore')
+    encoder = OneHotEncoder(sparse_output=False, handle_unknown='error')
     print('----------starting encoding the Text of the training requirements----------')
     X_train_encoded = encode_features(representation_train_path, X_train)
     y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
