@@ -1,5 +1,7 @@
 """
-Script that creates the function to store and save the different embeddings
+Script that receives as inputs the training, and val dataset and performs the training
+pipeline, with partial_train of a number of epochs and validation steps inside 
+the loop to assess the learning of the model. As output the model result is saved
 """
 
 import pandas as pd
@@ -84,9 +86,9 @@ if __name__=="__main__":
     parser.add_argument("--val_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/validating.csv",
                     help="path of the validation dataset")    
     parser.add_argument("--text_representation_train_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/train_embeddings.jsonl",
-                    help="path of text_representation to be used for training")
+                    help="path of text_representation to be used for training (es BERT embeddings or tf-idf)")
     parser.add_argument("--text_representation_val_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/val_embeddings.jsonl",
-                    help="path of text_representation to be used for validation")
+                    help="path of text_representation to be used for validation (es BERT embeddings or tf-idf)")
     
     
     args = parser.parse_args()
@@ -97,11 +99,14 @@ if __name__=="__main__":
     
 
     df_train = pd.read_csv(train_dataset_path)
-    df_val = pd.read_csv(val_dataset_path)
     X_train = df_train[['Text', 'code']]
     y_train = df_train[['PIC']]
+    df_val = pd.read_csv(val_dataset_path)
     X_val = df_val[['Text', 'code']]
     y_val = df_val[['PIC']]
+
+    unknowns_categories = set(y_val) - set(y_train)
+    print('the unknowns labels that the encoder is not able to process in val are: \n', unknowns_categories)
 
     encoder = OneHotEncoder(sparse_output=False, handle_unknown='ignore')
     print('----------starting encoding the Text of the training requirements----------')
@@ -124,6 +129,7 @@ if __name__=="__main__":
     #to do accuracy, we convert back the labels into the original str format 
     y_pred = encoder.inverse_transform(y_pred_encoded)
     y_pred = [str(list(pred)[0]) for pred in list(y_pred)]
+
 
     accuracy = accuracy_score(y_val, y_pred)
     print(f"Accuracy: {accuracy:.2f}")
