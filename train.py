@@ -89,6 +89,14 @@ if __name__=="__main__":
                     help="path of text_representation to be used for training (es BERT embeddings or tf-idf)")
     parser.add_argument("--text_representation_val_path", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/val_embeddings.jsonl",
                     help="path of text_representation to be used for validation (es BERT embeddings or tf-idf)")
+    parser.add_argument("--n_epochs", type=int, default=10,
+                    help="number of epochs used to train over the full dataset")
+    parser.add_argument("activation_function", type=str, default="relu", choices= ["logistic", "tanh", "relu"],
+                    help="activation function used by the classifier")
+    parser.add_argument("solver", type=str, default="adam", choices=["lbfgs", "sgd", "adam"],
+                    help="the solver for weight optimization")
+    parser.add_argument("encoding_handling", type="str", default="ignore", choices=["error", "ignore"],
+                    help="how to handling unknown categories when i do inverse_transform")
     
     
     args = parser.parse_args()
@@ -125,6 +133,8 @@ if __name__=="__main__":
     
     print('-----------starting the evaluation process----------')
     y_pred_encoded = classifier.predict(X_val_encoded)
+    print("y pred encoded are:\n")
+    print(y_pred_encoded)
     count_without_one = (y_pred_encoded.sum(axis=1) == 0).sum()
     print('the items that has been detected as None are--->',count_without_one)
     #to do accuracy, we convert back the labels into the original str format 
