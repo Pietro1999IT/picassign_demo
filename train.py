@@ -62,7 +62,7 @@ def encode_features(representation_input_path, df) -> pd.DataFrame:
             list_index.append(index)
     
     embedding_size = len(rows_list[0])
-    print(embedding_size)
+    print(f'each text requirement is converted into -> {embedding_size} numbers')
     list_columns = [f"embedding_{i}" for i in range(embedding_size)]
     df = pd.DataFrame(rows_list, columns=list_columns, index=list_index)
     return df
@@ -106,7 +106,8 @@ if __name__=="__main__":
     y_val = df_val[['PIC']]
 
     unknowns_categories = set(y_val) - set(y_train)
-    print('the unknowns labels that the encoder is not able to process in val are: \n', unknowns_categories)
+    if bool(unknowns_categories):
+        print('ERROR! there are unknown labels in the val set that cannot be encoded: \n', unknowns_categories)
 
     encoder = OneHotEncoder(sparse_output=False, handle_unknown='error')
     print('----------starting encoding the Text of the training requirements----------')
@@ -115,7 +116,7 @@ if __name__=="__main__":
     n_features = int(X_train_encoded.shape[1])
     # TODO metti informazioni interessanti tipo a riquadro sul training set e sulle features
     
-    classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), max_iter=80, random_state=42, verbose=True)
+    classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), max_iter=200, random_state=42, verbose=True)
     print('----------starting the training process----------')
     classifier.fit(X_train_encoded, y_train_encoded)
 
