@@ -77,6 +77,26 @@ def clean_df_for_split(df, value_counts) -> pd.DataFrame:
         print(f' the final number of lines is -->{df.shape[0]}')
     return df
 
+def perform_train_val_step(X_train_encoded, y_train_encoded, X_val_encoded, y_val_encoded, batch_size, classifier) -> None:
+    for epoch in tqdm(range(n_epochs), total=n_epochs):
+       indices = np.random.permutation(X_train_encoded.index)
+       X_train_shuffled = X_train_encoded.iloc[indices].reset_index(drop=True)
+       y_train_shuffled = y_train_encoded[indices]
+       for i in range(0, len(X_train_encoded), batch_size):    #TRAINING STEP
+           X_batch = X_train_shuffled[i:i + batch_size]
+           y_batch = y_train_shuffled[i:i + batch_size]
+           classifier.partial_fit(X_batch, y_batch, classes=np.unique(y_train_encoded, axis=0))
+
+       if (epoch + 1) % epochs_per_val == 0:    #VALIDATION STEP
+           val_pred = classifier.predict(X_val_encoded)
+           val_prob = classifier.predict_proba(X_val_encoded)
+           val_pred_str = encoder.inverse_transform(val_pred)
+           val_pred_str = [str(list(pred)[0]) for pred in list(val_pred_str)]
+           f1 = f1_score(y_val, val_pred_str, average='weighted')
+           loss = log_loss(y_val_encoded, val_prob)
+           print(f" Validation result - epoch{epoch}:")
+           print(f" log loss-->{loss:.4f}, f1_score-->{f1:.2f}")
+
 
 
 if __name__=="__main__":
@@ -104,6 +124,8 @@ if __name__=="__main__":
                     help="batch size used to train the model if we work with epochs and partial_fit")
     parser.add_argument("--n_epochs_per_val", type=int, default=3,
                     help="number to determine after how many epochs we do a validation step")
+    parser.add_argument("--partial_fit", type=bool, default=False,
+                    help="if the classifier should be run in partial_fit mode (with epochs and batches)")
     
     
     args = parser.parse_args()
@@ -118,6 +140,7 @@ if __name__=="__main__":
     lr = args.lr
     batch_size = args.batch_size
     epochs_per_val = args.n_epochs_per_val
+    is_partial_fit = args.partial_fit
     
 
     df_train = pd.read_csv(train_dataset_path)
@@ -148,28 +171,15 @@ if __name__=="__main__":
                                learning_rate_init=lr)
     
     print('----------starting the training process----------')
-    classifier.fit(X_train_encoded, y_train_encoded)
-    #for epoch in tqdm(range(n_epochs), total=n_epochs):
-    #    indices = np.random.permutation(X_train_encoded.index)
-    #    X_train_shuffled = X_train_encoded.iloc[indices].reset_index(drop=True)
-    #    y_train_shuffled = y_train_encoded[indices]
-    #    for i in range(0, len(X_train_encoded), batch_size):    #TRAINING STEP
-    #        X_batch = X_train_shuffled[i:i + batch_size]
-    #        y_batch = y_train_shuffled[i:i + batch_size]
-    #        classifier.partial_fit(X_batch, y_batch, classes=np.unique(y_train_encoded, axis=0))
-#
-    #    if (epoch + 1) % epochs_per_val == 0:    #VALIDATION STEP
-    #        val_pred = classifier.predict(X_val_encoded)
-    #        val_prob = classifier.predict_proba(X_val_encoded)
-    #        val_pred_str = encoder.inverse_transform(val_pred)
-    #        val_pred_str = [str(list(pred)[0]) for pred in list(val_pred_str)]
-    #        f1 = f1_score(y_val, val_pred_str, average='weighted')
-    #        loss = log_loss(y_val_encoded, val_prob)
-    #        print(f" Validation result - epoch{epoch}:")
-    #        print(f" log loss-->{loss:.4f}, f1_score-->{f1:.2f}")
-
-
-    
+    if is_partial_fit:
+        perform_train_val_step(X_train_encoded=X_train_encoded,
+                               y_train_encoded=y_val_encoded,
+                               X_val_encoded=X_val_encoded,
+                               y_val_encoded=y_val_encoded,
+                               batch_size=batch_size,
+                               classifier=classifier)        
+    else:
+        classifier.fit(X_train_encoded, y_train_encoded)   
     
     print('----------starting the evaluation process----------')
     probs = classifier.predict_proba(X_val_encoded)
