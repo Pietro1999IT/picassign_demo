@@ -163,10 +163,10 @@ if __name__=="__main__":
             val_prob = classifier.predict_proba(X_val_encoded)
             val_pred_str = encoder.inverse_transform(val_pred)
             val_pred_str = [str(list(pred)[0]) for pred in list(val_pred_str)]
-            f1_score = f1_score(y_val, val_pred_str, average='weighted')
+            f1 = f1_score(y_val, val_pred_str, average='weighted')
             loss = log_loss(y_val_encoded, val_prob)
             print(f" Validation result - epoch{epoch}:")
-            print(f" log loss-->{loss:.4f}, f1_score-->{f1_score:.2f}")
+            print(f" log loss-->{loss:.4f}, f1_score-->{f1:.2f}")
 
 
     
