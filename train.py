@@ -98,7 +98,7 @@ if __name__=="__main__":
                     help="the optimizer for weight optimization")
     parser.add_argument("--encoding_handling", type=str, default="ignore", choices=["error", "ignore", "warn"],
                     help="how to handling unknown categories when i do inverse_transform")
-    parser.add_argument("--lr", type=float, default=0.0005,
+    parser.add_argument("--lr", type=float, default=0.0025,
                     help="initial learning rate of the classifier")
     parser.add_argument("--batch_size", type=int, default=100,
                     help="batch size used to train the model if we work with epochs and partial_fit")
@@ -161,7 +161,9 @@ if __name__=="__main__":
         if (epoch + 1) % epochs_per_val == 0:    #VALIDATION STEP
             val_pred = classifier.predict(X_val_encoded)
             val_prob = classifier.predict_proba(X_val_encoded)
-            f1_score = f1_score(y_val_encoded, val_pred, average='weighted')
+            val_pred_str = encoder.inverse_transform(val_pred)
+            val_pred_str = [str(list(pred)[0]) for pred in list(val_pred_str)]
+            f1_score = f1_score(y_val, val_pred_str, average='weighted')
             loss = log_loss(y_val_encoded, val_prob)
             print(f" Validation result - epoch{epoch}:")
             print(f" log loss-->{loss:.4f}, f1_score-->{f1_score:.2f}")
