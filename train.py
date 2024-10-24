@@ -14,7 +14,7 @@ import torch
 from tqdm import tqdm
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OneHotEncoder
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, log_loss
 from sklearn.neural_network import MLPClassifier
 from transformers import AutoTokenizer, AutoModel
 
@@ -98,6 +98,12 @@ if __name__=="__main__":
                     help="the optimizer for weight optimization")
     parser.add_argument("--encoding_handling", type=str, default="ignore", choices=["error", "ignore", "warn"],
                     help="how to handling unknown categories when i do inverse_transform")
+    parser.add_argument("--lr", type=float, default=0.0005,
+                    help="initial learning rate of the classifier")
+    parser.add_argument("--batch_size", type=int, default=100,
+                    help="batch size used to train the model if we work with epochs and partial_fit")
+    parser.add_argument("--n_epochs_per_val", type=int, default=3,
+                    help="number to determine after how many epochs we do a validation step")
     
     
     args = parser.parse_args()
@@ -108,7 +114,10 @@ if __name__=="__main__":
     encoding_handling = args.encoding_handling
     activation_function = args.activation_function
     optimizer = args.optimizer
-    n_epocs = args.num_epochs
+    n_epochs = args.n_epochs
+    lr = args.lr
+    batch_size = args.batch_size
+    epochs_per_val = args.n_epochs_per_val
     
 
     df_train = pd.read_csv(train_dataset_path)
@@ -126,20 +135,39 @@ if __name__=="__main__":
     print('----------starting encoding the Text of the training requirements----------')
     X_train_encoded = encode_features(representation_train_path, X_train)
     y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
+    X_val_encoded = encode_features(representation_val_path, X_val)
+    y_val_encoded = encoder.transform(y_val.values.reshape(-1,1))
     n_features = int(X_train_encoded.shape[1])
     # TODO metti informazioni interessanti tipo a riquadro sul training set e sulle features
     
     classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), 
                                max_iter=10, 
                                random_state=42, 
-                               verbose=True, 
-                               activation=activation_function)
+                               verbose=False, 
+                               activation=activation_function,
+                               learning_rate_init=lr)
     
     print('----------starting the training process----------')
-    classifier.fit(X_train_encoded, y_train_encoded)
+    #classifier.fit(X_train_encoded, y_train_encoded)
+    for epoch in tqdm(range(n_epochs), total=n_epochs):
+        indices = np.random.permutation(X_train_encoded.index)
+        X_train_shuffled = X_train_encoded.iloc[indices].reset_index(drop=True)
+        y_train_shuffled = y_train_encoded[indices]
+        for i in range(0, len(X_train_encoded), batch_size):    #TRAINING STEP
+            X_batch = X_train_shuffled[i:i + batch_size]
+            y_batch = y_train_shuffled[i:i + batch_size]
+            classifier.partial_fit(X_batch, y_batch, classes=np.unique(y_train_encoded, axis=0))
 
-    print('----------starting encoding the Text of the evaluation requirements----------')
-    X_val_encoded = encode_features(representation_val_path, X_val)
+        if (epoch + 1) % epochs_per_val == 0:    #VALIDATION STEP
+            val_pred = classifier.predict(X_val_encoded)
+            val_prob = classifier.predict_proba(X_val_encoded)
+            f1_score = f1_score(y_val_encoded, val_pred, average='weighted')
+            loss = log_loss(y_val_encoded, val_prob)
+            print(f" Validation result - epoch{epoch}:")
+            print(f" log loss-->{loss:.4f}, f1_score-->{f1_score:.2f}")
+
+
+    
     
     print('----------starting the evaluation process----------')
     probs = classifier.predict_proba(X_val_encoded)
@@ -153,6 +181,7 @@ if __name__=="__main__":
     #to do accuracy, we convert back the labels into the original str format 
     y_pred = encoder.inverse_transform(y_pred_encoded)
     y_pred = [str(list(pred)[0]) for pred in list(y_pred)]
+
 
 
     accuracy = accuracy_score(y_val, y_pred)
