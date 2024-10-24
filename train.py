@@ -98,9 +98,9 @@ if __name__=="__main__":
                     help="the optimizer for weight optimization")
     parser.add_argument("--encoding_handling", type=str, default="ignore", choices=["error", "ignore", "warn"],
                     help="how to handling unknown categories when i do inverse_transform")
-    parser.add_argument("--lr", type=float, default=0.0025,
+    parser.add_argument("--lr", type=float, default=0.001,
                     help="initial learning rate of the classifier")
-    parser.add_argument("--batch_size", type=int, default=100,
+    parser.add_argument("--batch_size", type=int, default=400,
                     help="batch size used to train the model if we work with epochs and partial_fit")
     parser.add_argument("--n_epochs_per_val", type=int, default=3,
                     help="number to determine after how many epochs we do a validation step")
@@ -141,32 +141,32 @@ if __name__=="__main__":
     # TODO metti informazioni interessanti tipo a riquadro sul training set e sulle features
     
     classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), 
-                               max_iter=10, 
+                               max_iter=250, 
                                random_state=42, 
                                verbose=False, 
                                activation=activation_function,
                                learning_rate_init=lr)
     
     print('----------starting the training process----------')
-    #classifier.fit(X_train_encoded, y_train_encoded)
-    for epoch in tqdm(range(n_epochs), total=n_epochs):
-        indices = np.random.permutation(X_train_encoded.index)
-        X_train_shuffled = X_train_encoded.iloc[indices].reset_index(drop=True)
-        y_train_shuffled = y_train_encoded[indices]
-        for i in range(0, len(X_train_encoded), batch_size):    #TRAINING STEP
-            X_batch = X_train_shuffled[i:i + batch_size]
-            y_batch = y_train_shuffled[i:i + batch_size]
-            classifier.partial_fit(X_batch, y_batch, classes=np.unique(y_train_encoded, axis=0))
-
-        if (epoch + 1) % epochs_per_val == 0:    #VALIDATION STEP
-            val_pred = classifier.predict(X_val_encoded)
-            val_prob = classifier.predict_proba(X_val_encoded)
-            val_pred_str = encoder.inverse_transform(val_pred)
-            val_pred_str = [str(list(pred)[0]) for pred in list(val_pred_str)]
-            f1 = f1_score(y_val, val_pred_str, average='weighted')
-            loss = log_loss(y_val_encoded, val_prob)
-            print(f" Validation result - epoch{epoch}:")
-            print(f" log loss-->{loss:.4f}, f1_score-->{f1:.2f}")
+    classifier.fit(X_train_encoded, y_train_encoded)
+    #for epoch in tqdm(range(n_epochs), total=n_epochs):
+    #    indices = np.random.permutation(X_train_encoded.index)
+    #    X_train_shuffled = X_train_encoded.iloc[indices].reset_index(drop=True)
+    #    y_train_shuffled = y_train_encoded[indices]
+    #    for i in range(0, len(X_train_encoded), batch_size):    #TRAINING STEP
+    #        X_batch = X_train_shuffled[i:i + batch_size]
+    #        y_batch = y_train_shuffled[i:i + batch_size]
+    #        classifier.partial_fit(X_batch, y_batch, classes=np.unique(y_train_encoded, axis=0))
+#
+    #    if (epoch + 1) % epochs_per_val == 0:    #VALIDATION STEP
+    #        val_pred = classifier.predict(X_val_encoded)
+    #        val_prob = classifier.predict_proba(X_val_encoded)
+    #        val_pred_str = encoder.inverse_transform(val_pred)
+    #        val_pred_str = [str(list(pred)[0]) for pred in list(val_pred_str)]
+    #        f1 = f1_score(y_val, val_pred_str, average='weighted')
+    #        loss = log_loss(y_val_encoded, val_prob)
+    #        print(f" Validation result - epoch{epoch}:")
+    #        print(f" log loss-->{loss:.4f}, f1_score-->{f1:.2f}")
 
 
     
