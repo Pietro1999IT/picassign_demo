@@ -14,6 +14,7 @@ import joblib
 import matplotlib.pyplot as plt
 
 from tqdm import tqdm
+from sklearn.preprocessing import MinMaxScaler
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, log_loss, ConfusionMatrixDisplay
@@ -55,7 +56,14 @@ def retrieve_embedding(jsonl_file, code_id_row) -> list:
             print(f'ERROR!!! the embedding list contains all zero')
         return list_embedding
 
-def encode_features(representation_input_path, df) -> pd.DataFrame:
+def normalize_embeddings(list_embedding) -> list:
+    embeddings_array = np.array(list_embedding)
+    min_values = np.min(embeddings_array, axis=0)
+    max_values = np.max(embeddings_array, axis=0)
+    normalized_embeddings = (embeddings_array -min_values)/(max_values-min_values)
+    return normalized_embeddings.tolist()
+
+def encode_features(representation_input_path, df, do_normalize) -> pd.DataFrame:
     rows_list = []
     list_index = []
     with open(representation_input_path, 'r') as jsonl_file:
@@ -129,13 +137,13 @@ if __name__=="__main__":
                     help="batch size used to train the model if we work with epochs and partial_fit")
     parser.add_argument("--n_epochs_per_val", type=int, default=3,
                     help="number to determine after how many epochs we do a validation step")
-    parser.add_argument("--partial_fit", type=bool, default=False,
+    parser.add_argument("--partial_fit", action="store_true", default=False,
                     help="if the classifier should be run in partial_fit mode (with epochs and batches)")
-    parser.add_argument("--do_normalize", type=bool, default=False,
+    parser.add_argument("--do_normalize", action="store_true", default=False,
                     help="if normalize or not the embeddings before feeding them to the classifier")
     parser.add_argument("--n_hidden_layers", type=int, default=2,
                     help="our MLP uses n layers of the dimension of the input feature")
-    parser.add_argument("--n_iter", type=int, default=25,
+    parser.add_argument("--n_iter", type=int, default=5,
                     help="number of iterations done by the model when uses .fit()")
 
     
@@ -156,6 +164,7 @@ if __name__=="__main__":
     epochs_per_val = args.n_epochs_per_val
     is_partial_fit = args.partial_fit
     n_iter = args.n_iter
+    do_normalize = args.do_normalize
     
     df_train = pd.read_csv(train_dataset_path)
     X_train = df_train[['Text', 'code']]
@@ -169,13 +178,18 @@ if __name__=="__main__":
         print('ERROR! there are unknown labels in the val set that cannot be encoded: \n', unknowns_categories)
 
     encoder = OneHotEncoder(sparse_output=False, handle_unknown=encoding_handling)
+    scaler = MinMaxScaler()
     print('----------starting encoding the Text of the training requirements----------')
-    X_train_encoded = encode_features(representation_train_path, X_train)
+    X_train_encoded = encode_features(representation_train_path, X_train, do_normalize)
     y_train_encoded = encoder.fit_transform(y_train.values.reshape(-1,1))
-    X_val_encoded = encode_features(representation_val_path, X_val)
+    X_val_encoded = encode_features(representation_val_path, X_val, do_normalize)
     y_val_encoded = encoder.transform(y_val.values.reshape(-1,1))
     n_features = int(X_train_encoded.shape[1])
     
+    if do_normalize:
+        X_train_encoded = scaler.fit_transform(X_train_encoded)
+        y_train_encoded = scaler.fit_transform(y_train_encoded)
+
     classifier = MLPClassifier(hidden_layer_sizes=(n_features,)*n_hidden_layers, 
                                max_iter=n_iter, 
                                random_state=42, 
