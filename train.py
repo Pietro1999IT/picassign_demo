@@ -10,11 +10,13 @@ import numpy as np
 import json
 import argparse
 import torch
+import joblib
+import matplotlib.pyplot as plt
 
 from tqdm import tqdm
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OneHotEncoder
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, log_loss
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, log_loss, ConfusionMatrixDisplay
 from sklearn.neural_network import MLPClassifier
 from transformers import AutoTokenizer, AutoModel
 
@@ -102,6 +104,9 @@ def perform_train_val_step(X_train_encoded, y_train_encoded, X_val_encoded, y_va
 if __name__=="__main__":
 
     parser = argparse.ArgumentParser(description="script that performs the train pipeline")
+    #MANDATORY ARGUMENTS:
+    parser.add_argument("name_experiment", type=str, help="mandatory name of the project to plot on wandb")
+    #OPTIONAL ARGUMENTS:
     parser.add_argument("--train_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
                     help="path of the training dataset")
     parser.add_argument("--val_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/validating.csv",
@@ -126,9 +131,16 @@ if __name__=="__main__":
                     help="number to determine after how many epochs we do a validation step")
     parser.add_argument("--partial_fit", type=bool, default=False,
                     help="if the classifier should be run in partial_fit mode (with epochs and batches)")
-    
+    parser.add_argument("--do_normalize", type=bool, default=False,
+                    help="if normalize or not the embeddings before feeding them to the classifier")
+    parser.add_argument("--n_hidden_layers", type=int, default=2,
+                    help="our MLP uses n layers of the dimension of the input feature")
+    parser.add_argument("--n_iter", type=int, default=25,
+                    help="number of iterations done by the model when uses .fit()")
+
     
     args = parser.parse_args()
+    name_exp = args.name_experiment
     train_dataset_path = args.train_dataset
     val_dataset_path = args.val_dataset
     representation_train_path = args.text_representation_train_path
@@ -138,11 +150,13 @@ if __name__=="__main__":
     optimizer = args.optimizer
     n_epochs = args.n_epochs
     lr = args.lr
+    do_normalize = args.do_normalize
+    n_hidden_layers = args.n_hidden_layers
     batch_size = args.batch_size
     epochs_per_val = args.n_epochs_per_val
     is_partial_fit = args.partial_fit
+    n_iter = args.n_iter
     
-
     df_train = pd.read_csv(train_dataset_path)
     X_train = df_train[['Text', 'code']]
     y_train = df_train[['PIC']]
@@ -161,10 +175,9 @@ if __name__=="__main__":
     X_val_encoded = encode_features(representation_val_path, X_val)
     y_val_encoded = encoder.transform(y_val.values.reshape(-1,1))
     n_features = int(X_train_encoded.shape[1])
-    # TODO metti informazioni interessanti tipo a riquadro sul training set e sulle features
     
-    classifier = MLPClassifier(hidden_layer_sizes=(n_features, n_features), 
-                               max_iter=250, 
+    classifier = MLPClassifier(hidden_layer_sizes=(n_features,)*n_hidden_layers, 
+                               max_iter=n_iter, 
                                random_state=42, 
                                verbose=False, 
                                activation=activation_function,
@@ -179,7 +192,8 @@ if __name__=="__main__":
                                batch_size=batch_size,
                                classifier=classifier)        
     else:
-        classifier.fit(X_train_encoded, y_train_encoded)   
+        classifier.fit(X_train_encoded, y_train_encoded)
+        loss_values = classifier.loss_curve_   
     
     print('----------starting the evaluation process----------')
     probs = classifier.predict_proba(X_val_encoded)
@@ -194,18 +208,49 @@ if __name__=="__main__":
     y_pred = encoder.inverse_transform(y_pred_encoded)
     y_pred = [str(list(pred)[0]) for pred in list(y_pred)]
 
-
-
+    #compute scores
     accuracy = accuracy_score(y_val, y_pred)
     print(f"Accuracy: {accuracy:.2f}")
-
-
     class_report = classification_report(y_val, y_pred)
     print("Classification Report:\n", class_report)
+    unique_y_val = np.unique(y_val)
+    conf_matrix = confusion_matrix(y_val, y_pred, labels=unique_y_val)
 
-    # TODO set the training and create the parser for the parameters
+    # create a folder for the given experiment 
+    new_folder_path = os.path.join(os.getcwd(), f"RESULTS/{name_exp}")
+    if not os.path.exists(new_folder_path):
+        os.makedirs(new_folder_path)
+        print(f"created folder path {new_folder_path}")
+    else:
+        print(f"ERROR! folder path {new_folder_path} already exists")
 
-    # TODO create the metrics, the validation step, log everything to wandb
+    #save inside the folder of images the plot of the loss curve and the confusion metric
+    plt.figure(figsize=(16,8))
+    plt.plot(loss_values)
+    plt.title(f"loss_values for experiment {name_exp}")
+    plt.xlabel('Iterations')
+    plt.ylabel('Loss')
+    plt.grid()
+    plt.savefig(os.path.join(new_folder_path, f"{name_exp}_losscurve.png"))
+    plt.figure(figsize=(30,30))
+    display_labels = np.unique(y_val)
+    disp = ConfusionMatrixDisplay(confusion_matrix=conf_matrix, display_labels=display_labels)
+    disp.plot(cmap=plt.cm.Blues)
+    plt.title('Confusion Matrix')
+    plt.xticks(rotation=90, fontsize=7)
+    plt.savefig(os.path.join(new_folder_path, f"{name_exp}_confmatrix.png"))
+    print("Plots saved!")
+    
+    #save the classification report to a txt file and store it inside the folder
+    report_txt_path = os.path.join(new_folder_path, f"{name_exp}_report.txt")
+    with open(report_txt_path, 'w') as f:
+        f.write(class_report)
+    print("Classification report saved!")
+
+    #save the model
+    saved_classifier_path = os.path.join(new_folder_path, f"{name_exp}.joblib")
+    joblib.dump(classifier, saved_classifier_path)
+    print("Model saved!")
 
     
 
