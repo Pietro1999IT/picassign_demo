@@ -147,11 +147,11 @@ if __name__=="__main__":
                     help="number of iterations done by the model when uses .fit()")
     parser.add_argument('--alpha', type=float, default=0.0001,
                     help="Strenght of the L2 regularization term, that is divided by the sample size when added to the loss")
-    parser.add_argument('beta_1', type=float, default=0.9,
+    parser.add_argument('--beta_1', type=float, default=0.9,
                     help="exponential decay rate for estimates of first moment vector in adam")
-    parser.add_argument('beta_2', type=float, default=0.999,
+    parser.add_argument('--beta_2', type=float, default=0.999,
                     help="exponential decay rate for estimates of second moment vector in adam")
-    parser.add_argument('epsilon', type=float, default=1e-8,
+    parser.add_argument('--epsilon', type=float, default=1e-8,
                     help="value for numerical stability in adam")
 
     
