@@ -1,0 +1,52 @@
+                 precision    recall  f1-score   support
+
+           A&CD       0.67      1.00      0.80         2
+             BM       0.79      0.55      0.65       107
+            BTM       0.52      0.48      0.50        23
+            C&V       0.46      0.36      0.40        70
+            EMC       1.00      0.50      0.67         4
+      EXP-AEROX       0.71      0.71      0.71         7
+      EXP-CRASH       0.71      0.71      0.71         7
+  EXP-ECODESIGN       0.75      0.60      0.67        10
+        EXP-GSE       0.76      0.42      0.54        31
+      EXP-NOISE       0.90      0.64      0.75        14
+        EXP-RWD       0.00      0.00      0.00         7
+            F&S       0.80      0.57      0.67         7
+           HVAC       0.95      0.92      0.94        66
+          INDUS       1.00      0.67      0.80         3
+            ISR       0.83      0.81      0.82       190
+ MECH-BODYSHELL       0.90      0.56      0.69        16
+     MECH-CABIN       0.66      0.61      0.63        31
+     MECH-FLOOR       0.00      0.00      0.00         2
+   MECH-GANGWAY       1.00      1.00      1.00         2
+    MECH-INTEGR       0.75      0.60      0.67         5
+ MECH-INTERIORS       0.77      0.68      0.72        96
+     MECH-SEATS       0.83      0.56      0.67         9
+   MECH-WINDOWS       1.00      0.80      0.89         5
+MECH-WINDSCREEN       0.00      0.00      0.00         1
+           None       0.00      0.00      0.00         0
+           RAMS       0.88      0.65      0.75        34
+          SA.04       1.00      0.50      0.67         2
+        SSE-BAR       1.00      0.50      0.67         4
+      SSE-BOGIE       0.72      0.81      0.76        47
+      SSE-BRAKE       0.85      0.84      0.84        91
+    SSE-COUPLER       1.00      0.50      0.67         6
+      SSE-DOORS       0.82      0.77      0.79        97
+ SSE-EXT-LIGHTS       0.00      0.00      0.00         2
+       SSE-FIRE       0.89      0.80      0.84        10
+ SSE-INT LIGHTS       1.00      0.67      0.80         3
+      SSE-PANTO       0.00      0.00      0.00         4
+        SSE-PIS       0.94      0.83      0.88        70
+ SSE-SIGNALLING       0.80      0.66      0.72        53
+     SSE-TOILET       0.89      0.93      0.91        98
+   SSE-TRACTION       0.78      0.73      0.75        44
+        SSE-WFL       0.00      0.00      0.00         1
+      SSE-WIPER       1.00      0.67      0.80         3
+            TCE       0.90      0.89      0.90       235
+            TDE       0.77      0.66      0.71       116
+            TEE       1.00      0.50      0.67         4
+            TSE       0.87      0.64      0.74       125
+
+       accuracy                           0.72      1764
+      macro avg       0.71      0.57      0.63      1764
+   weighted avg       0.81      0.72      0.76      1764
