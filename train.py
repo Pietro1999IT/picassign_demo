@@ -145,6 +145,14 @@ if __name__=="__main__":
                     help="our MLP uses n layers of the dimension of the input feature")
     parser.add_argument("--n_iter", type=int, default=5,
                     help="number of iterations done by the model when uses .fit()")
+    parser.add_argument('--alpha', type=float, default=0.0001,
+                    help="Strenght of the L2 regularization term, that is divided by the sample size when added to the loss")
+    parser.add_argument('beta_1', type=float, default=0.9,
+                    help="exponential decay rate for estimates of first moment vector in adam")
+    parser.add_argument('beta_2', type=float, default=0.999,
+                    help="exponential decay rate for estimates of second moment vector in adam")
+    parser.add_argument('epsilon', type=float, default=1e-8,
+                    help="value for numerical stability in adam")
 
     
     args = parser.parse_args()
@@ -165,7 +173,12 @@ if __name__=="__main__":
     is_partial_fit = args.partial_fit
     n_iter = args.n_iter
     do_normalize = args.do_normalize
-    
+    alpha = args.apha
+    beta_1 = args.beta_1
+    beta_2 = args.beta_2
+    epsilon = args.epsilon
+
+
     df_train = pd.read_csv(train_dataset_path)
     X_train = df_train[['Text', 'code']]
     y_train = df_train[['PIC']]
@@ -193,7 +206,11 @@ if __name__=="__main__":
     classifier = MLPClassifier(hidden_layer_sizes=(n_features,)*n_hidden_layers, 
                                max_iter=n_iter, 
                                random_state=42, 
+                               alpha=alpha,
                                verbose=False, 
+                               beta_1=beta_1,
+                               beta_2=beta_2,
+                               epsilon=epsilon,
                                activation=activation_function,
                                learning_rate_init=lr)
     
