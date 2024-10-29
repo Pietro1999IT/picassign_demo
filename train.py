@@ -173,7 +173,7 @@ if __name__=="__main__":
     is_partial_fit = args.partial_fit
     n_iter = args.n_iter
     do_normalize = args.do_normalize
-    alpha = args.apha
+    alpha = args.alpha
     beta_1 = args.beta_1
     beta_2 = args.beta_2
     epsilon = args.epsilon
