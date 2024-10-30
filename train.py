@@ -114,7 +114,7 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description="script that performs the train pipeline")
     #MANDATORY ARGUMENTS:
     parser.add_argument("name_experiment", type=str, help="mandatory name of the project to plot on wandb")
-    #OPTIONAL ARGUMENTS:
+    #OPTIONAL/DEFAULT ARGUMENTS:
     parser.add_argument("--train_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/training.csv",
                     help="path of the training dataset")
     parser.add_argument("--val_dataset", type=str, default="/home/pmontresori/Desktop/picassign_demo/DATA/validating.csv",
@@ -125,7 +125,7 @@ if __name__=="__main__":
                     help="path of text_representation to be used for validation (es BERT embeddings or tf-idf)")
     parser.add_argument("--n_epochs", type=int, default=10,
                     help="number of epochs used to train over the full dataset")
-    parser.add_argument("--activation_function", type=str, default="tanh", choices= ["logistic", "tanh", "relu"],
+    parser.add_argument("--activation_function", type=str, default="relu", choices= ["logistic", "tanh", "relu"],
                     help="activation function used by the classifier")
     parser.add_argument("--optimizer", type=str, default="adam", choices=["lbfgs", "sgd", "adam"],
                     help="the optimizer for weight optimization")
@@ -141,15 +141,15 @@ if __name__=="__main__":
                     help="if the classifier should be run in partial_fit mode (with epochs and batches)")
     parser.add_argument("--do_normalize", action="store_true", default=False,
                     help="if normalize or not the embeddings before feeding them to the classifier")
-    parser.add_argument("--n_hidden_layers", type=int, default=2,
+    parser.add_argument("--n_hidden_layers", type=int, default=3,
                     help="our MLP uses n layers of the dimension of the input feature")
-    parser.add_argument("--n_iter", type=int, default=5,
+    parser.add_argument("--n_iter", type=int, default=400,
                     help="number of iterations done by the model when uses .fit()")
     parser.add_argument('--alpha', type=float, default=0.0001,
                     help="Strenght of the L2 regularization term, that is divided by the sample size when added to the loss")
-    parser.add_argument('--beta_1', type=float, default=0.9,
+    parser.add_argument('--beta_1', type=float, default=0.85,
                     help="exponential decay rate for estimates of first moment vector in adam")
-    parser.add_argument('--beta_2', type=float, default=0.999,
+    parser.add_argument('--beta_2', type=float, default=0.95,
                     help="exponential decay rate for estimates of second moment vector in adam")
     parser.add_argument('--epsilon', type=float, default=1e-8,
                     help="value for numerical stability in adam")
@@ -279,9 +279,14 @@ if __name__=="__main__":
     print("Classification report saved!")
 
     #save the model
-    saved_classifier_path = os.path.join(new_folder_path, f"{name_exp}.joblib")
+    saved_classifier_path = os.path.join(new_folder_path, f"{name_exp}_model.joblib")
     joblib.dump(classifier, saved_classifier_path)
     print("Model saved!")
+
+    #save the tokenizer
+    saved_encoder_path = os.path.join(new_folder_path, f"{name_exp}_encoder.joblib")
+    joblib.dump(encoder, saved_encoder_path)
+    print("Tokenizer saved!")
 
     
 
