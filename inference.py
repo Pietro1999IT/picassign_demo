@@ -50,8 +50,10 @@ if __name__=="__main__":
     input_file_path = args.input_file_path
     model_path = args.model_path
     encoder_path = args.encoder_path
-
-    input_df = pd.read_excel(input_file_path)
+    if input_file_path.endswith('.xlsx'):
+        input_df = pd.read_excel(input_file_path) 
+    elif input_file_path.endswith('csv'):
+        input_df = pd.read_csv(input_file_path)
     output_df = input_df[['Text']]
     loaded_model = joblib.load(model_path)
     loaded_encoder = joblib.load(encoder_path)
@@ -73,7 +75,7 @@ if __name__=="__main__":
     output_df['Confidence'] = y_pred_prob
 
     #MOMENTARILTY SAVING IT AS A XLSX
-    output_path = os.path.join(os.getcwd(), 'output_example.xlsx')
+    output_path = os.path.join(os.getcwd(), 'output_example_val.xlsx')
     output_df.to_excel(output_path, index=False)
 
 
