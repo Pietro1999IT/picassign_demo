@@ -5,6 +5,7 @@ the loop to assess the learning of the model. As output the model result is save
 """
 
 import pandas as pd
+import ast
 import os
 import numpy as np
 import json
@@ -141,9 +142,9 @@ if __name__=="__main__":
                     help="if the classifier should be run in partial_fit mode (with epochs and batches)")
     parser.add_argument("--do_normalize", action="store_true", default=False,
                     help="if normalize or not the embeddings before feeding them to the classifier")
-    parser.add_argument("--n_hidden_layers", type=int, default=3,
-                    help="our MLP uses n layers of the dimension of the input feature")
-    parser.add_argument("--n_iter", type=int, default=400,
+    parser.add_argument("--hidden_layers_size", type=str, default= "(768, 768, 768)",
+                    help="our MLP uses n layers with a given dimension given by this parameter that is converted later into a tuple")
+    parser.add_argument("--n_iter", type=int, default=40,
                     help="number of iterations done by the model when uses .fit()")
     parser.add_argument('--alpha', type=float, default=0.0001,
                     help="Strenght of the L2 regularization term, that is divided by the sample size when added to the loss")
@@ -167,7 +168,7 @@ if __name__=="__main__":
     n_epochs = args.n_epochs
     lr = args.lr
     do_normalize = args.do_normalize
-    n_hidden_layers = args.n_hidden_layers
+    hidden_layers_size = ast.literal_eval(args.hidden_layers_size)
     batch_size = args.batch_size
     epochs_per_val = args.n_epochs_per_val
     is_partial_fit = args.partial_fit
@@ -203,7 +204,7 @@ if __name__=="__main__":
         X_train_encoded = scaler.fit_transform(X_train_encoded)
         y_train_encoded = scaler.fit_transform(y_train_encoded)
 
-    classifier = MLPClassifier(hidden_layer_sizes=(n_features,)*n_hidden_layers, 
+    classifier = MLPClassifier(hidden_layer_sizes=hidden_layers_size, 
                                max_iter=n_iter, 
                                random_state=42, 
                                alpha=alpha,
