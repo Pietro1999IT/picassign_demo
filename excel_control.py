@@ -10,7 +10,6 @@ import argparse
 import pandas as pd
 
 
-
 if __name__=="__main__":
 
     parser = argparse.ArgumentParser(description="script that cleans the Excel that is fed to the inference.py")
@@ -23,4 +22,5 @@ if __name__=="__main__":
     input_excel_path = args.input_excel_path
     database_pics_path = args.database_pics_path
 
-    df = pd
+    df = pd.read_excel(input_excel_path)
+    
