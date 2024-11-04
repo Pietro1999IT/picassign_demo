@@ -25,6 +25,7 @@ def apply_BERT_embedding(text_in_row) -> list:
     return apply_representation(text=text_in_row, text_representation='bert')
 
 def encode_features(df) -> pd.DataFrame:
+    print('df shape is--->', df.shape)
     rows_list = []
     list_index = []
     for index, row in tqdm(df.iterrows(), total=df.shape[0]):
@@ -59,7 +60,7 @@ if __name__=="__main__":
     loaded_encoder = joblib.load(encoder_path)
     
     #WE ARE DOING SIMULATE_NEW_DF JUST BECAUSE WE ARE USING UNIFIED_DATASET
-    output_df = simulate_new_df(output_df, 0.15)
+    #output_df = simulate_new_df(output_df, 0.15)
 
     embedded_df = output_df.copy(deep=True)
 

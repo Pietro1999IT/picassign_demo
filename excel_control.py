@@ -61,5 +61,5 @@ if __name__=="__main__":
     dict_keys = extract_keys(database_pics_path)
     output_df = clean_df(df, dict_keys)
     print('the number of columns of output_df is-->', len(list(output_df.columns)))
-    output_df.to_excel(output_excel_path)
+    #output_df.to_excel(output_excel_path)
     
