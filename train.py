@@ -11,6 +11,7 @@ import numpy as np
 import json
 import argparse
 import torch
+import pickle
 import joblib
 import matplotlib.pyplot as plt
 
@@ -144,7 +145,7 @@ if __name__=="__main__":
                     help="if normalize or not the embeddings before feeding them to the classifier")
     parser.add_argument("--hidden_layers_size", type=str, default= "(768, 768, 768)",
                     help="our MLP uses n layers with a given dimension given by this parameter that is converted later into a tuple")
-    parser.add_argument("--n_iter", type=int, default=40,
+    parser.add_argument("--n_iter", type=int, default=450,
                     help="number of iterations done by the model when uses .fit()")
     parser.add_argument('--alpha', type=float, default=0.0001,
                     help="Strenght of the L2 regularization term, that is divided by the sample size when added to the loss")
@@ -280,13 +281,17 @@ if __name__=="__main__":
     print("Classification report saved!")
 
     #save the model
-    saved_classifier_path = os.path.join(new_folder_path, f"{name_exp}_model.joblib")
-    joblib.dump(classifier, saved_classifier_path)
+    saved_classifier_path = os.path.join(new_folder_path, f"{name_exp}_model.pkl")
+    #joblib.dump(classifier, saved_classifier_path)
+    with open(saved_classifier_path, 'rb') as model_file:
+        pickle.dump(classifier, model_file)
     print("Model saved!")
 
     #save the tokenizer
-    saved_encoder_path = os.path.join(new_folder_path, f"{name_exp}_encoder.joblib")
-    joblib.dump(encoder, saved_encoder_path)
+    saved_encoder_path = os.path.join(new_folder_path, f"{name_exp}_encoder.pkl")
+    with open(saved_encoder_path, 'rb') as encoder_file:
+        pickle.dump(encoder, encoder_file)
+    #joblib.dump(encoder, saved_encoder_path)
     print("Tokenizer saved!")
 
     
